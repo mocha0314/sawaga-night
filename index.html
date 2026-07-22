@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="さわがナイト">
+<link rel="manifest" href="manifest.json">
+<!-- ▼ アイコン設定（画像を受け取ったら icon.png を差し替えてください） -->
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>さわがナイトアプリ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --toku:#1f2f54;
+  --hi:#eb6101;
+  --osshi:#60B49F;
+  --border:rgba(0,0,0,0.09);
+  --neutral:#f5f4f1;
+  --card:#ffffff;
+  --text:#1a1a1a;
+  --sub:#888;
+  --bg:#f0eeeb;
+}
+html,body{
+  min-height:100%;
+  background:var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP',sans-serif;
+  color:var(--text);
+}
+
+/* ── BANNER ── */
+#banner{
+  background:var(--toku);
+  color:#fff;
+  padding-top:max(env(safe-area-inset-top),14px);
+  padding-left:16px;padding-right:16px;padding-bottom:12px;
+  position:sticky;top:0;z-index:200;
+}
+#banner-top{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+#app-icon{
+  width:36px;height:36px;border-radius:8px;
+  object-fit:cover;flex-shrink:0;
+  /* ▼ アイコン画像がない間のフォールバック表示 */
+  background:rgba(255,255,255,.18);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;
+}
+#app-icon img{width:100%;height:100%;border-radius:8px;object-fit:cover}
+#banner-titles{flex:1}
+#app-name{font-size:14px;font-weight:700;letter-spacing:.04em;line-height:1.2}
+#banner-eyebrow{font-size:11px;letter-spacing:.08em;opacity:.5;font-weight:500;margin-top:1px}
+#edit-btn{
+  background:rgba(255,255,255,.18);
+  border:none;color:#fff;font-size:12px;
+  padding:4px 12px;border-radius:20px;cursor:pointer;
+  font-family:inherit;flex-shrink:0;
+}
+#schedule-display{font-size:14px;font-weight:500;line-height:1.5;min-height:20px;word-break:break-all}
+#schedule-edit{display:none;margin-top:8px}
+#schedule-input{
+  width:100%;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.25);
+  color:#fff;font-size:14px;padding:8px 10px;
+  border-radius:8px;resize:none;height:64px;
+  font-family:inherit;
+}
+#schedule-input::placeholder{color:rgba(255,255,255,.35)}
+#schedule-save{
+  margin-top:6px;float:right;
+  background:#fff;color:var(--toku);
+  border:none;padding:5px 14px;border-radius:20px;
+  font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;
+}
+
+/* ── SYNC STATUS ── */
+#sync-bar{
+  font-size:11px;padding:5px 12px;
+  text-align:center;
+  background:var(--neutral);
+  border-bottom:0.5px solid var(--border);
+  transition:background .3s,color .3s;
+}
+#sync-bar.ok{color:#2a7a2a;background:#edfaed}
+#sync-bar.err{color:#b00;background:#fff0f0}
+#sync-bar.loading{color:var(--sub)}
+
+/* ── BODY ── */
+#body{
+  padding:12px 12px calc(env(safe-area-inset-bottom,0px) + 20px);
+  max-width:480px;margin:0 auto;
+}
+
+/* ── CARD ── */
+.card{
+  background:var(--card);
+  border:0.5px solid var(--border);
+  border-radius:16px;
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.card-label{
+  font-size:11px;font-weight:600;letter-spacing:.09em;
+  color:var(--sub);padding:11px 14px 9px;
+  border-bottom:0.5px solid var(--border);
+  text-transform:uppercase;
+}
+
+/* ── ALL LIST ── */
+.all-empty{padding:16px 14px;font-size:13px;color:var(--sub);text-align:center}
+.all-item{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-bottom:0.5px solid var(--border);
+  cursor:pointer;transition:background .12s;
+  -webkit-user-select:none;user-select:none;
+}
+.all-item:active{background:var(--neutral)}
+.stamp{
+  width:24px;height:24px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.all-item-title{font-size:14px;color:var(--text);flex:1;line-height:1.4}
+.all-more-btn{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  padding:11px 14px;cursor:pointer;
+  font-size:13px;color:var(--sub);
+  border-top:0.5px solid var(--border);
+  -webkit-user-select:none;user-select:none;
+  transition:background .12s;
+}
+.all-more-btn:active{background:var(--neutral)}
+.all-more-chevron{font-size:14px;transition:transform .22s;display:inline-block}
+.all-more-chevron.open{transform:rotate(180deg)}
+
+/* ── TABS ── */
+#tabs-nav{display:flex}
+.tab-btn{
+  flex:1;padding:12px 4px;border:none;
+  font-size:13px;font-weight:600;cursor:pointer;
+  color:#fff;transition:opacity .15s;
+  font-family:inherit;line-height:1.2;
+  border-right:1px solid rgba(255,255,255,.25);
+}
+.tab-btn:last-child{border-right:none}
+#tab-toku{background:var(--toku);opacity:.42}
+#tab-hi{background:var(--hi);opacity:.42}
+#tab-osshi{background:var(--osshi);opacity:.42}
+#tab-toku.on{opacity:1}
+#tab-hi.on{opacity:1}
+#tab-osshi.on{opacity:1}
+
+.tab-pane{display:none;padding:12px 12px 14px}
+.tab-pane.on{display:block}
+
+/* ── MEMO ITEMS ── */
+.memo-item{
+  border-radius:10px;border:0.5px solid var(--border);
+  padding:11px 12px;margin-bottom:8px;background:var(--neutral);
+}
+.memo-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px}
+.memo-body{font-size:13px;color:var(--sub);line-height:1.5;margin-bottom:9px}
+.memo-actions{display:flex;gap:6px;justify-content:flex-end}
+.btn-s{
+  font-size:12px;padding:5px 11px;
+  border-radius:14px;border:1px solid;
+  cursor:pointer;background:none;
+  font-family:inherit;transition:opacity .12s;
+}
+.btn-s:active{opacity:.6}
+.btn-rec-toku{color:var(--toku);border-color:var(--toku)}
+.btn-rec-hi{color:var(--hi);border-color:var(--hi)}
+.btn-rec-osshi{color:var(--osshi);border-color:var(--osshi)}
+.btn-del{color:#bbb;border-color:#ddd}
+.memo-empty{padding:6px 0 10px;font-size:13px;color:var(--sub)}
+
+/* ── ADD FORM ── */
+.add-form{
+  margin-top:10px;
+  border:1px dashed #ddd;
+  border-radius:10px;padding:10px;
+}
+.add-form input,.add-form textarea{
+  width:100%;
+  border:0.5px solid var(--border);border-radius:7px;
+  padding:8px 10px;font-size:14px;margin-bottom:7px;
+  background:#fff;color:var(--text);font-family:inherit;
+  -webkit-appearance:none;appearance:none;
+}
+.add-form textarea{resize:none;height:56px}
+.add-form input::placeholder,.add-form textarea::placeholder{color:#ccc}
+.btn-add{
+  border:none;color:#fff;font-size:13px;
+  padding:8px 18px;border-radius:20px;
+  cursor:pointer;font-weight:600;font-family:inherit;
+  -webkit-appearance:none;
+}
+.btn-add:active{opacity:.75}
+.btn-add-toku{background:var(--toku)}
+.btn-add-hi{background:var(--hi)}
+.btn-add-osshi{background:var(--osshi)}
+
+/* ── RECORDED ── */
+#rec-list{padding:6px 12px 12px}
+.rec-item{
+  border-radius:10px;border:0.5px solid #ffd0a0;
+  background:#fff9f4;padding:11px 12px;margin-bottom:8px;
+}
+.rec-title{font-size:14px;font-weight:500;color:#c03800;margin-bottom:4px}
+.rec-meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin-bottom:9px}
+.date-row{display:flex;gap:7px;align-items:center}
+.date-row input[type=date]{
+  flex:1;font-size:13px;padding:6px 8px;
+  border-radius:7px;border:0.5px solid var(--border);
+  background:#fff;color:var(--text);font-family:inherit;
+  -webkit-appearance:none;
+}
+.btn-post{
+  background:#e65100;color:#fff;border:none;
+  border-radius:14px;font-size:12px;
+  padding:6px 13px;cursor:pointer;
+  font-family:inherit;white-space:nowrap;font-weight:600;
+}
+.btn-post:active{opacity:.7}
+.rec-empty{padding:12px 14px;font-size:13px;color:var(--sub)}
+
+/* ── POSTED ACCORDION ── */
+#posted-label{
+  cursor:pointer;display:flex;
+  align-items:center;justify-content:space-between;
+  user-select:none;-webkit-user-select:none;
+}
+#posted-label:active{opacity:.7}
+.chevron{font-size:16px;transition:transform .22s;display:inline-block}
+.chevron.open{transform:rotate(180deg)}
+#posted-list{display:none;padding:6px 12px 12px}
+#posted-list.open{display:block}
+.posted-item{
+  border-radius:10px;border:0.5px solid #b8dfba;
+  background:#f1f9f1;padding:10px 12px;margin-bottom:7px;
+}
+.posted-title{font-size:14px;font-weight:500;color:#2a6b2a}
+.posted-date{font-size:12px;color:#66bb6a;margin-top:2px}
+.posted-meta{display:flex;align-items:center;gap:5px;margin-top:6px}
+.posted-empty{padding:12px 14px;font-size:13px;color:var(--sub)}
+
+/* ── LOADING OVERLAY ── */
+#loading{
+  position:fixed;inset:0;
+  background:var(--toku);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:999;transition:opacity .4s;
+}
+#loading.hide{opacity:0;pointer-events:none}
+#loading-icon{font-size:48px;margin-bottom:12px}
+#loading-text{color:#fff;font-size:14px;opacity:.7;font-weight:500}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading">
+  <div id="loading-icon">🎙</div>
+  <div id="loading-text">読み込み中…</div>
+</div>
+
+<!-- BANNER -->
+<div id="banner">
+  <div id="banner-top">
+    <div id="app-icon">🎙</div>
+    <div id="banner-titles">
+      <div id="app-name">さわがナイトアプリ</div>
+      <div id="banner-eyebrow">📅 次の予定</div>
+    </div>
+    <button id="edit-btn" onclick="toggleEdit()">編集</button>
+  </div>
+  <div id="schedule-display"></div>
+  <div id="schedule-edit">
+    <textarea id="schedule-input" placeholder="予定を入力…"></textarea>
+    <button id="schedule-save" onclick="saveSchedule()">保存</button>
+    <div style="clear:both"></div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div id="body">
+
+  <div id="sync-bar" class="loading">⏳ Firebase に接続中…</div>
+
+  <!-- ALL LIST -->
+  <div class="card">
+    <div class="card-label">全部</div>
+    <div id="all-list"><div class="all-empty">読み込み中…</div></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="card" id="tabs-card">
+    <div id="tabs-nav">
+      <button id="tab-toku"  class="tab-btn on" onclick="switchTab('toku')">とくちゃん</button>
+      <button id="tab-hi"    class="tab-btn"    onclick="switchTab('hi')">ひーちゃん</button>
+      <button id="tab-osshi" class="tab-btn"    onclick="switchTab('osshi')">おっしー</button>
+    </div>
+    <div id="pane-toku" class="tab-pane on">
+      <div id="memos-toku"></div>
+      <div class="add-form">
+        <input    id="t-title-toku" placeholder="タイトル">
+        <textarea id="t-body-toku"  placeholder="メモ内容（省略可）"></textarea>
+        <button class="btn-add btn-add-toku" onclick="addMemo('toku')">＋ 追加</button>
+      </div>
+    </div>
+    <div id="pane-hi" class="tab-pane">
+      <div id="memos-hi"></div>
+      <div class="add-form">
+        <input    id="t-title-hi" placeholder="タイトル">
+        <textarea id="t-body-hi"  placeholder="メモ内容（省略可）"></textarea>
+        <button class="btn-add btn-add-hi" onclick="addMemo('hi')">＋ 追加</button>
+      </div>
+    </div>
+    <div id="pane-osshi" class="tab-pane">
+      <div id="memos-osshi"></div>
+      <div class="add-form">
+        <input    id="t-title-osshi" placeholder="タイトル">
+        <textarea id="t-body-osshi"  placeholder="メモ内容（省略可）"></textarea>
+        <button class="btn-add btn-add-osshi" onclick="addMemo('osshi')">＋ 追加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECORDED -->
+  <div class="card">
+    <div class="card-label">収録済みのネタ</div>
+    <div id="rec-list"></div>
+  </div>
+
+  <!-- POSTED ACCORDION -->
+  <div class="card">
+    <div class="card-label" id="posted-label" onclick="togglePosted()">
+      <span>投稿済み</span>
+      <span class="chevron" id="chevron">▾</span>
+    </div>
+    <div id="posted-list"></div>
+  </div>
+
+</div><!-- /body -->
+
+<!-- ▼▼▼ Firebase SDK ▼▼▼ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, update, remove, push }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   🔧 ここにFirebaseの設定を貼り付ける
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const firebaseConfig = {
+  apiKey: "AIzaSyByo9ik9QTRFW-lIfdaEZlfKtz0vmjkp8A",
+    authDomain: "mocha-nacha.firebaseapp.com",
+    databaseURL: "https://mocha-nacha-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "mocha-nacha",
+    storageBucket: "mocha-nacha.firebasestorage.app",
+    messagingSenderId: "817066918395",
+    appId: "1:817066918395:web:0dbdba008e5d39c56f8b5e"
+};
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+/* ─ 定数 ─ */
+const M = {
+  toku:  { label:'とくちゃん', char:'と' },
+  hi:    { label:'ひーちゃん', char:'ひ' },
+  osshi: { label:'おっしー',   char:'お' }
+};
+const COLOR = { toku:'#1f2f54', hi:'#eb6101', osshi:'#60B49F' };
+const ALL_LIMIT = 6;
+
+/* ─ ローカル状態 ─ */
+let S = {
+  schedule: '🎙 次回収録：未定',
+  memos:    { toku:{}, hi:{}, osshi:{} },
+  recorded: {},
+  posted:   {}
+};
+let allExpanded = false;
+
+/* ─ ユーティリティ ─ */
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+/* ─ Firebase リスナー（起動時に一度だけ登録） ─ */
+function initListeners(){
+  // スケジュール
+  onValue(ref(db,'schedule'), snap => {
+    S.schedule = snap.val() || '🎙 次回収録：未定';
+    renderBanner();
+  });
+  // 各メンバーのメモ
+  ['toku','hi','osshi'].forEach(m => {
+    onValue(ref(db, 'memos/'+m), snap => {
+      S.memos[m] = snap.val() || {};
+      renderAll();
+      renderMemos(m);
+    });
+  });
+  // 収録済み
+  onValue(ref(db,'recorded'), snap => {
+    S.recorded = snap.val() || {};
+    renderRecorded();
+    renderAll();
+  });
+  // 投稿済み
+  onValue(ref(db,'posted'), snap => {
+    S.posted = snap.val() || {};
+    renderPosted();
+  });
+
+  // 接続状態
+  onValue(ref(db,'.info/connected'), snap => {
+    const bar = document.getElementById('sync-bar');
+    if(snap.val()){
+      bar.textContent = '🟢 リアルタイム同期中';
+      bar.className = 'ok';
+      // ローディング画面を消す
+      const ld = document.getElementById('loading');
+      ld.classList.add('hide');
+      setTimeout(()=>ld.style.display='none', 500);
+    } else {
+      bar.textContent = '🔴 オフライン（再接続中…）';
+      bar.className = 'err';
+    }
+  });
+}
+
+/* ─ スケジュール ─ */
+function renderBanner(){
+  document.getElementById('schedule-display').textContent = S.schedule;
+  document.getElementById('schedule-input').value = S.schedule;
+}
+window.toggleEdit = function(){
+  const e   = document.getElementById('schedule-edit');
+  const d   = document.getElementById('schedule-display');
+  const btn = document.getElementById('edit-btn');
+  const open = e.style.display === 'block';
+  e.style.display = open ? 'none' : 'block';
+  d.style.display = open ? 'block' : 'none';
+  btn.textContent = open ? '編集' : '閉じる';
+};
+window.saveSchedule = function(){
+  const val = document.getElementById('schedule-input').value.trim() || '予定なし';
+  set(ref(db,'schedule'), val);
+  window.toggleEdit();
+};
+
+/* ─ 全部リスト ─ */
+function renderAll(){
+  const el = document.getElementById('all-list');
+  let items = [];
+  ['toku','hi','osshi'].forEach(m => {
+    Object.entries(S.memos[m]||{}).forEach(([id,x]) => {
+      if(x.status === 'list') items.push({...x, id, member:m});
+    });
+  });
+  // 入力日時順（新しい順）
+  items.sort((a,b) => (b.ts||0) - (a.ts||0));
+
+  if(!items.length){
+    el.innerHTML = '<div class="all-empty">まだネタがありません</div>';
+    return;
+  }
+  const shown   = allExpanded ? items : items.slice(0, ALL_LIMIT);
+  const hasMore = items.length > ALL_LIMIT;
+  const itemsHTML = shown.map(x => `
+    <div class="all-item" onclick="jumpTab('${x.member}')">
+      <div class="stamp" style="background:${COLOR[x.member]}">${M[x.member].char}</div>
+      <span class="all-item-title">${esc(x.title)}</span>
+    </div>`).join('');
+  const moreHTML = hasMore ? `
+    <div class="all-more-btn" onclick="toggleAllExpand()">
+      <span class="all-more-chevron${allExpanded?' open':''}">▾</span>
+      <span>${allExpanded ? '閉じる' : '残り '+(items.length-ALL_LIMIT)+' 件を表示'}</span>
+    </div>` : '';
+  el.innerHTML = itemsHTML + moreHTML;
+}
+window.toggleAllExpand = function(){ allExpanded=!allExpanded; renderAll(); };
+
+/* ─ タブ ─ */
+window.switchTab = function(m){
+  ['toku','hi','osshi'].forEach(t => {
+    document.getElementById('tab-'+t).classList.remove('on');
+    document.getElementById('pane-'+t).classList.remove('on');
+  });
+  document.getElementById('tab-'+m).classList.add('on');
+  document.getElementById('pane-'+m).classList.add('on');
+};
+window.jumpTab = function(m){
+  window.switchTab(m);
+  document.getElementById('tabs-card').scrollIntoView({behavior:'smooth',block:'start'});
+};
+
+/* ─ メモ表示 ─ */
+function renderMemos(m){
+  const el    = document.getElementById('memos-'+m);
+  const items = Object.entries(S.memos[m]||{})
+    .filter(([,x]) => x.status === 'list')
+    .map(([id,x]) => ({...x,id}))
+    .sort((a,b) => (b.ts||0)-(a.ts||0));
+  if(!items.length){
+    el.innerHTML = '<div class="memo-empty">ネタがありません</div>';
+    return;
+  }
+  el.innerHTML = items.map(x => `
+    <div class="memo-item">
+      <div class="memo-title">${esc(x.title)}</div>
+      ${x.body ? `<div class="memo-body">${esc(x.body)}</div>` : ''}
+      <div class="memo-actions">
+        <button class="btn-s btn-rec-${m}" onclick="toRecorded('${m}','${x.id}')">収録済みへ</button>
+        <button class="btn-s btn-del"      onclick="delMemo('${m}','${x.id}')">削除</button>
+      </div>
+    </div>`).join('');
+}
+
+/* ─ メモ追加・削除 ─ */
+window.addMemo = function(m){
+  const ti = document.getElementById('t-title-'+m);
+  const bo = document.getElementById('t-body-'+m);
+  if(!ti.value.trim()) return;
+  const newRef = push(ref(db,'memos/'+m));
+  set(newRef, { title:ti.value.trim(), body:bo.value.trim(), status:'list', ts:Date.now() });
+  ti.value=''; bo.value='';
+};
+window.delMemo = function(m, id){
+  if(!confirm('削除しますか？')) return;
+  remove(ref(db, 'memos/'+m+'/'+id));
+};
+
+/* ─ 収録済みへ移動 ─ */
+window.toRecorded = function(m, id){
+  const item = S.memos[m][id];
+  if(!item) return;
+  const newRef = push(ref(db,'recorded'));
+  set(newRef, {...item, member:m, status:'recorded', date:'', movedTs:Date.now()});
+  remove(ref(db,'memos/'+m+'/'+id));
+};
+
+/* ─ 収録済み表示 ─ */
+function renderRecorded(){
+  const el = document.getElementById('rec-list');
+  const items = Object.entries(S.recorded||{})
+    .map(([id,x])=>({...x,id}))
+    .sort((a,b)=>(b.movedTs||0)-(a.movedTs||0));
+  if(!items.length){
+    el.innerHTML = '<div class="rec-empty">収録済みのネタはありません</div>';
+    return;
+  }
+  el.innerHTML = items.map((x,i) => `
+    <div class="rec-item">
+      <div class="rec-title">${esc(x.title)}</div>
+      <div class="rec-meta">
+        <div class="stamp" style="background:${COLOR[x.member]};width:18px;height:18px;font-size:9px">${M[x.member].char}</div>
+        <span>${M[x.member].label}</span>
+      </div>
+      <div class="date-row">
+        <input type="date" id="rd-${x.id}" value="${x.date||''}"
+               onchange="updateRecDate('${x.id}',this.value)">
+        <button class="btn-post" onclick="toPosted('${x.id}')">投稿済みへ</button>
+      </div>
+    </div>`).join('');
+}
+window.updateRecDate = function(id, val){
+  update(ref(db,'recorded/'+id), {date:val});
+};
+window.toPosted = function(id){
+  const item = S.recorded[id];
+  const d    = document.getElementById('rd-'+id);
+  const date = d ? d.value : (item.date||'');
+  if(!date){ alert('日付を選んでください'); return; }
+  push(ref(db,'posted'), {...item, status:'posted', date, postedTs:Date.now()});
+  remove(ref(db,'recorded/'+id));
+};
+
+/* ─ 投稿済み表示 ─ */
+function renderPosted(){
+  const el = document.getElementById('posted-list');
+  const items = Object.entries(S.posted||{})
+    .map(([id,x])=>({...x,id}))
+    .sort((a,b)=>(b.postedTs||0)-(a.postedTs||0));
+  if(!items.length){
+    el.innerHTML = '<div class="posted-empty">投稿済みのネタはありません</div>';
+    return;
+  }
+  el.innerHTML = items.map(x => `
+    <div class="posted-item">
+      <div class="posted-title">${esc(x.title)}</div>
+      <div class="posted-date">📅 ${x.date}</div>
+      <div class="posted-meta">
+        <div class="stamp" style="background:${COLOR[x.member]};width:16px;height:16px;font-size:8px">${M[x.member].char}</div>
+        <span style="font-size:12px;color:#5a9e5a">${M[x.member].label}</span>
+      </div>
+    </div>`).join('');
+}
+
+/* ─ 投稿済みアコーディオン ─ */
+window.togglePosted = function(){
+  document.getElementById('posted-list').classList.toggle('open');
+  document.getElementById('chevron').classList.toggle('open');
+};
+
+/* ─ 起動 ─ */
+initListeners();
+</script>
+</body>
+</html>
